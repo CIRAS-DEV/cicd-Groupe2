@@ -1,0 +1,70 @@
+# .github/workflows/03-cache-artifact.yml
+# -----------------------------------------------------------------------------
+# JALON 3 - "Optimisation : Cache et artefact" (Partie 1, 2 pts)
+# Objectifs :
+# - Mettre en cache le dossier ~/.npm (ou node_modules) pour accélérer les
+#   installations successives : le cache est indexé par un hash du
+#   package-lock.json, il n'est régénéré que si les dépendances changent.
+# - Publier le dossier dist/ produit par "npm run build" en artefact
+#   téléchargeable depuis l'onglet Actions.
+# -----------------------------------------------------------------------------
+name: Cache et artefact
+
+on: push
+
+jobs:
+  build_Groupe1:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js (avec cache npm intégré)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'                              # cache géré directement par setup-node
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci || npm install
+        working-directory: ${{ matrix.service }}
+
+      - name: Construire le dossier dist/
+        run: npm run build
+        working-directory: ${{ matrix.service }}
+
+      - name: Publier dist/ en artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.service }}-Groupe1
+          path: ${{ matrix.service }}/dist/
+          retention-days: 7
+
+  test_Groupe1:
+    runs-on: ubuntu-latest
+    needs: build_Groupe1
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js (avec cache npm intégré)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci || npm install
+        working-directory: ${{ matrix.service }}
+
+      - name: Lancer les tests
+        run: npm test
+        working-directory: ${{ matrix.service }}

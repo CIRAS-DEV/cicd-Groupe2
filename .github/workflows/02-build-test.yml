@@ -1,0 +1,55 @@
+# .github/workflows/02-build-test.yml
+# -----------------------------------------------------------------------------
+# JALON 2 - "Cycle de base : Build puis Test" (Partie 1, 1 pt)
+# Objectif : introduire deux jobs distincts (build, test) qui s'exécutent à
+# chaque push. "build" installe les dépendances ; "test" les réinstalle et
+# lance la suite de tests. Les deux jobs sont indépendants ici (pas encore de
+# cache/artefact partagé : ce sera le jalon 3).
+# -----------------------------------------------------------------------------
+name: Build puis Test
+
+on:
+  push:
+  pull_request:                 # on ajoute aussi pull_request pour ce jalon
+
+jobs:
+  build_Groupe1:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, frontend]   # on construit les deux services
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Installer les dépendances (${{ matrix.service }})
+        run: npm install
+        working-directory: ${{ matrix.service }}
+
+  test_Groupe1:
+    runs-on: ubuntu-latest
+    needs: build_Groupe1           # test ne démarre qu'après le succès du build
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Installer les dépendances (${{ matrix.service }})
+        run: npm install
+        working-directory: ${{ matrix.service }}
+
+      - name: Lancer les tests (${{ matrix.service }})
+        run: npm test
+        working-directory: ${{ matrix.service }}

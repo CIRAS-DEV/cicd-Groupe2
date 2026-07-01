@@ -1,0 +1,20 @@
+# .github/workflows/01-hello-ci.yml
+# -----------------------------------------------------------------------------
+# JALON 1 - "Hello CI" (Partie 1, 1 pt)
+# Objectif : le workflow le plus simple possible.
+# - Se déclenche sur chaque push
+# - Un seul job, une seule étape shell (echo)
+# - Sert à vérifier que GitHub Actions est bien activé sur le dépôt et que
+#   l'onglet "Actions" affiche une exécution verte.
+# -----------------------------------------------------------------------------
+name: Hello CI
+
+# Déclencheur par événement : ici uniquement "push" (sur toutes les branches).
+on: push
+
+jobs:
+  hello_Groupe1:               # convention de nommage : action_GroupeNumGrp
+    runs-on: ubuntu-latest      # runner hébergé par GitHub (VM éphémère)
+    steps:
+      - name: Dire bonjour
+        run: echo "Hello CI depuis GitHub Actions - cicd-Groupe1"
