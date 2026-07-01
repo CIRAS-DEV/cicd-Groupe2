@@ -1,0 +1,165 @@
+# .gitlab-ci.yml
+# =============================================================================
+# Partie 2 : Intégration continue avec GitLab CI (8 pts)
+#
+# Architecture rappelée (question 1, 1 pt) :
+# - Le serveur GitLab héberge le dépôt Git ET le fichier .gitlab-ci.yml.
+# - À chaque évènement (push, MR...), GitLab lit ce fichier et crée un
+#   "pipeline" composé de stages, eux-mêmes composés de jobs.
+# - Les GitLab Runners sont des agents (ici on utilise des runners partagés
+#   basés sur des images Docker) qui exécutent réellement les jobs, isolés du
+#   serveur GitLab lui-même.
+#
+# Ce fichier régroupe, dans l'ordre, tous les jalons demandés :
+#   1. Premier pipeline (echo)
+#   2. Build puis Test
+#   3. Cache npm + artefact dist/
+#   4. Déploiement conditionnel manuel sur main
+#   5. Conteneurisation avec buildkit rootless
+# =============================================================================
+
+# Convention de nommage : jobs "action_GroupeNumGrp"
+stages:
+  - hello        # JALON 1
+  - build        # JALON 2
+  - test         # JALON 2
+  - package      # JALON 3 (artefact dist/)
+  - deploy       # JALON 4 (manuel, main uniquement)
+  - docker       # JALON 5 (image Docker + Container Registry)
+
+# Variables globales : chemin du cache npm partagé entre jobs
+variables:
+  NPM_CACHE_DIR: "$CI_PROJECT_DIR/.npm-cache"
+
+# -----------------------------------------------------------------------------
+# JALON 1 - Premier pipeline (1 pt)
+# Un seul stage, un seul job, une commande echo. Sert à valider que le runner
+# répond et que le pipeline apparaît bien dans l'interface GitLab (CI/CD > Pipelines).
+# -----------------------------------------------------------------------------
+hello_Groupe1:
+  stage: hello
+  image: alpine:3.20
+  script:
+    - echo "Premier pipeline GitLab CI - cicd-Groupe1"
+
+# -----------------------------------------------------------------------------
+# JALON 2 - Build puis Test (1 pt)
+# Deux stages distincts. On construit une matrice manuelle backend/frontend
+# via deux jobs par stage (GitLab CI n'a pas de "matrix" natif comme GH Actions
+# avant la syntaxe "parallel:matrix", qu'on utilise ici pour rester DRY).
+# -----------------------------------------------------------------------------
+.node_template: &node_template
+  image: node:24-alpine
+  cache: &npm_cache
+    key:
+      files:
+        - $SERVICE/package-lock.json
+    paths:
+      - $SERVICE/node_modules/
+      - .npm-cache/
+
+build_Groupe1:
+  <<: *node_template
+  stage: build
+  parallel:
+    matrix:
+      - SERVICE: [backend, frontend]
+  script:
+    - cd $SERVICE
+    - npm ci --cache ../.npm-cache --prefer-offline || npm install --cache ../.npm-cache
+
+test_Groupe1:
+  <<: *node_template
+  stage: test
+  parallel:
+    matrix:
+      - SERVICE: [backend, frontend]
+  script:
+    - cd $SERVICE
+    - npm ci --cache ../.npm-cache --prefer-offline || npm install --cache ../.npm-cache
+    - npm test
+
+# -----------------------------------------------------------------------------
+# JALON 3 - Optimisation : cache npm + artefact dist/ (1 pt)
+# Le cache ci-dessus (clé basée sur package-lock.json) est déjà réutilisé.
+# On ajoute ici la production et la publication de l'artefact dist/, partagé
+# implicitement entre stages grâce au mécanisme "artifacts" de GitLab (contrairement
+# au cache, les artefacts sont téléchargés automatiquement par les jobs suivants
+# du même pipeline).
+# -----------------------------------------------------------------------------
+package_Groupe1:
+  <<: *node_template
+  stage: package
+  parallel:
+    matrix:
+      - SERVICE: [backend, frontend]
+  script:
+    - cd $SERVICE
+    - npm ci --cache ../.npm-cache --prefer-offline || npm install --cache ../.npm-cache
+    - npm run build
+  artifacts:
+    name: "dist-$SERVICE-Groupe1"
+    paths:
+      - $SERVICE/dist/
+    expire_in: 1 week
+
+# -----------------------------------------------------------------------------
+# JALON 4 - Déploiement conditionnel (2 pts)
+# deploy-prod : déclenché MANUELLEMENT (when: manual) et UNIQUEMENT sur main,
+# grâce à "rules". Sur toute autre branche, ce job n'apparaît même pas dans
+# le pipeline (contrairement à "only/except", "rules" est la syntaxe moderne
+# recommandée par GitLab).
+# -----------------------------------------------------------------------------
+deploy-prod_Groupe1:
+  stage: deploy
+  image: alpine:3.20
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual                      # bouton "Play" à cliquer dans l'UI
+    - when: never                       # sur toute autre branche : job absent
+  script:
+    - echo "Déploiement manuel en production depuis la branche main (commit $CI_COMMIT_SHORT_SHA)"
+
+# -----------------------------------------------------------------------------
+# JALON 5 - Conteneurisation : build d'image avec BuildKit rootless (2 pts)
+#
+# Justification du choix de sécurité (BuildKit rootless vs DinD vs kaniko) :
+# - Docker-in-Docker (DinD) exige de monter le socket Docker de l'hôte ou de
+#   lancer un démon Docker privilégié (--privileged) dans le job : cela donne
+#   au job un accès quasi total à l'hôte du runner, ce qui est une surface
+#   d'attaque énorme sur un runner partagé.
+# - kaniko s'exécute sans démon et sans privilège root nécessaire, mais reste
+#   moins flexible (support partiel du cache multi-stage, image plus lourde
+#   à maintenir) et est aujourd'hui moins actif côté maintenance.
+# - BuildKit en mode rootless (via l'image moby/buildkit:rootless) construit
+#   l'image dans un namespace utilisateur non privilégié : aucun accès root
+#   réel sur l'hôte, tout en gardant les performances et le cache de layers
+#   de BuildKit. C'est le meilleur compromis sécurité/performance pour un
+#   pipeline GitLab CI hébergé sur des runners partagés.
+# -----------------------------------------------------------------------------
+docker-build_Groupe1:
+  stage: docker
+  image:
+    name: moby/buildkit:rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: "--oci-worker-no-process-sandbox"
+  parallel:
+    matrix:
+      - SERVICE: [backend, frontend]
+  before_script:
+    # Authentification auprès du Container Registry intégré à GitLab.
+    # CI_REGISTRY_USER / CI_REGISTRY_PASSWORD / CI_REGISTRY sont des
+    # variables prédéfinies automatiquement par GitLab, jamais en clair.
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > ~/.docker/config.json
+  script:
+    - cd $SERVICE
+    - |
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context=. \
+        --local dockerfile=. \
+        --output type=image,name=$CI_REGISTRY_IMAGE/$SERVICE:$CI_COMMIT_SHORT_SHA,push=true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
