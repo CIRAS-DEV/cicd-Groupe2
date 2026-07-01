@@ -1,0 +1,17 @@
+{
+  "name": "cicd-groupe1-frontend",
+  "version": "1.0.0",
+  "description": "Frontend - interroge le backend (Partie 4 - projet integrateur)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "mkdir -p dist && cp server.js package.json dist/",
+    "test": "node --test test/**/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
