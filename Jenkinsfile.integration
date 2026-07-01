@@ -1,0 +1,152 @@
+// Jenkinsfile.integration
+// =============================================================================
+// Partie 4 : Projet intégrateur Jenkins + GitLab (6 pts)
+//
+// Architecture cible :
+//   GitLab (dépôt + Container Registry) <--webhook--> Jenkins (agents Docker)
+//   ---> déploiement des conteneurs sur un réseau Docker isolé.
+//
+// GitLab = source unique de vérité (code + images).
+// Jenkins = moteur d'exécution (test, build, publie, déploie).
+//
+// Pré-requis Jenkins (à documenter dans le rapport avec captures d'écran) :
+//  - Job configuré en "Pipeline script from SCM", pointant vers ce dépôt
+//    GitLab et ce fichier (Jenkinsfile.integration).
+//  - Plugin "GitLab" installé + Secret Token configuré côté job Jenkins
+//    ET côté Webhook GitLab (Settings > Webhooks), avec l'URL Jenkins
+//    exposée via ngrok si Jenkins tourne en local
+//    (ex: https://xxxx.ngrok-free.app/project/cicd-Groupe1).
+//  - Credential "gitlab-registry-token-Groupe1" (Username/Password ou
+//    Personal/Deploy/Project Access Token) créée dans
+//    Jenkins > Manage Jenkins > Credentials : AUCUN secret en clair
+//    dans ce fichier.
+// =============================================================================
+
+pipeline {
+    agent any   // le contrôleur orchestre ; chaque stage lance ses propres agents Docker
+
+    environment {
+        REGISTRY        = "$GITLAB_REGISTRY_HOST"          // ex: registry.gitlab.com
+        IMAGE_NAMESPACE  = "$GITLAB_REGISTRY_IMAGE"          // ex: registry.gitlab.com/user/cicd-groupe1
+        COMMIT_TAG       = "${env.GIT_COMMIT?.take(8) ?: 'local'}"
+        NETWORK_NAME     = "cicd-groupe1-net"
+    }
+
+    stages {
+
+        // ---------------------------------------------------------------
+        // Objectif 1 : le code est déjà sur GitLab. Jenkins le récupère
+        // uniquement via SCM (aucune copie manuelle depuis un poste local).
+        // ---------------------------------------------------------------
+        stage('Checkout depuis GitLab') {
+            steps {
+                checkout scm
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Objectif 3a : validation syntaxique de chaque service, dans un
+        // agent Docker ÉPHÉMÈRE (créé puis détruit pour ce stage uniquement).
+        // ---------------------------------------------------------------
+        stage('Validation syntaxique') {
+            parallel {
+                stage('Lint backend') {
+                    agent {
+                        docker { image 'node:24-alpine' }
+                    }
+                    steps {
+                        dir('backend') {
+                            sh 'npm ci || npm install'
+                            sh 'node --check server.js'   // vérification syntaxique rapide
+                            sh 'npm test'
+                        }
+                    }
+                }
+                stage('Lint frontend') {
+                    agent {
+                        docker { image 'node:24-alpine' }
+                    }
+                    steps {
+                        dir('frontend') {
+                            sh 'npm ci || npm install'
+                            sh 'node --check server.js'
+                            sh 'npm test'
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Objectif 3b + 3c : build des deux images, puis push vers le
+        // Container Registry GitLab, authentifié via un token stocké
+        // dans les Credentials Jenkins (jamais en clair).
+        // ---------------------------------------------------------------
+        stage('Build et push des images') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'gitlab-registry-token-Groupe1',
+                    usernameVariable: 'REGISTRY_USER',
+                    passwordVariable: 'REGISTRY_TOKEN'
+                )]) {
+                    sh '''
+                        echo "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin
+
+                        docker build -t "$IMAGE_NAMESPACE/backend:$COMMIT_TAG" ./backend
+                        docker build -t "$IMAGE_NAMESPACE/frontend:$COMMIT_TAG" ./frontend
+
+                        docker push "$IMAGE_NAMESPACE/backend:$COMMIT_TAG"
+                        docker push "$IMAGE_NAMESPACE/frontend:$COMMIT_TAG"
+                    '''
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Objectif 4 : déploiement continu. Les deux conteneurs sont
+        // instanciés sur un réseau Docker ISOLÉ et dédié ; le frontend
+        // joint le backend par son nom DNS interne "backend" (résolution
+        // automatique assurée par le réseau Docker user-defined), jamais
+        // par "localhost".
+        // ---------------------------------------------------------------
+        stage('Déploiement continu') {
+            steps {
+                sh '''
+                    # Nettoyage d'un déploiement précédent éventuel
+                    docker rm -f cicd-backend cicd-frontend 2>/dev/null || true
+                    docker network rm "$NETWORK_NAME" 2>/dev/null || true
+
+                    # Réseau isolé dédié à cette application
+                    docker network create "$NETWORK_NAME"
+
+                    # Le backend est nommé "backend" : c'est CE nom que le
+                    # frontend utilisera pour le résoudre via le DNS interne
+                    # Docker (BACKEND_URL=http://backend:3000).
+                    docker run -d --name backend --network "$NETWORK_NAME" \
+                        "$IMAGE_NAMESPACE/backend:$COMMIT_TAG"
+
+                    docker run -d --name frontend --network "$NETWORK_NAME" \
+                        -p 4000:4000 \
+                        -e BACKEND_URL=http://backend:3000 \
+                        "$IMAGE_NAMESPACE/frontend:$COMMIT_TAG"
+
+                    echo "Frontend accessible sur http://<host>:4000 -- vérifier que la page affiche bien la réponse du backend."
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker logout "$REGISTRY" || true'
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Rappel côté GitLab (à faire dans l'UI, capture d'écran attendue) :
+//   Settings > Webhooks
+//   URL : https://<votre-domaine-ngrok>.ngrok-free.app/project/cicd-groupe1
+//   Secret Token : <même valeur que côté plugin GitLab de Jenkins>
+//   Trigger : "Push events"
+// -----------------------------------------------------------------------------
