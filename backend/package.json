@@ -1,0 +1,17 @@
+{
+  "name": "cicd-groupe1-backend",
+  "version": "1.0.0",
+  "description": "Backend API - application support pour l'examen Pipeline CICD avance (CFI-CIRAS)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "mkdir -p dist && cp server.js package.json dist/",
+    "test": "node --test test/**/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
