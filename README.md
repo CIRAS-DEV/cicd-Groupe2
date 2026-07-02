@@ -29,7 +29,8 @@ cicd-Groupe1/
 ├── .gitlab-ci.yml              # Partie 2 : GitLab CI (tous les jalons, un seul fichier)
 ├── Jenkinsfile                 # Partie 3 : pipeline Jenkins déclaratif
 ├── Jenkinsfile.integration     # Partie 4 : projet intégrateur GitLab + Jenkins
-└── rapport-cicd-Groupe1.docx   # Rapport écrit (réponses théoriques + captures)
+├── rapport-cicd-Groupe1.docx   # Rapport écrit (13 pages : théorie + jalons + captures à coller)
+└── README.md
 ```
 
 ## Démarrage local rapide
