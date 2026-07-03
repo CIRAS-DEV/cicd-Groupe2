@@ -22,7 +22,7 @@ app.get('/health', (req, res) => {
 // que la communication backend <-> frontend fonctionne via le réseau Docker.
 app.get('/api/message', (req, res) => {
   res.status(200).json({
-    message: 'Hello from backend (cicd-Groupe1)',
+    message: 'Hello from backend (cicd-Groupe2)',
     timestamp: new Date().toISOString(),
   });
 });

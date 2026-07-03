@@ -13,8 +13,8 @@ name: Hello CI
 on: push
 
 jobs:
-  hello_Groupe1:               # convention de nommage : action_GroupeNumGrp
+  hello_Groupe2:               # convention de nommage : action_GroupeNumGrp
     runs-on: ubuntu-latest      # runner hébergé par GitHub (VM éphémère)
     steps:
       - name: Dire bonjour
-        run: echo "Hello CI depuis GitHub Actions - cicd-Groupe1"
+        run: echo "Hello CI depuis GitHub Actions - cicd-Groupe2"

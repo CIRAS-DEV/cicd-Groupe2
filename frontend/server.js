@@ -25,9 +25,9 @@ app.get('/', async (req, res) => {
 
     res.status(200).send(`
       <html>
-        <head><title>cicd-Groupe1 - Frontend</title></head>
+        <head><title>cicd-Groupe2 - Frontend</title></head>
         <body style="font-family: sans-serif; padding: 2rem;">
-          <h1>Frontend cicd-Groupe1</h1>
+          <h1>Frontend cicd-Groupe2</h1>
           <p>Donnée reçue du backend (${BACKEND_URL}) :</p>
           <pre>${JSON.stringify(data, null, 2)}</pre>
         </body>

@@ -15,8 +15,8 @@
 //  - Plugin "GitLab" installé + Secret Token configuré côté job Jenkins
 //    ET côté Webhook GitLab (Settings > Webhooks), avec l'URL Jenkins
 //    exposée via ngrok si Jenkins tourne en local
-//    (ex: https://xxxx.ngrok-free.app/project/cicd-Groupe1).
-//  - Credential "gitlab-registry-token-Groupe1" (Username/Password ou
+//    (ex: https://xxxx.ngrok-free.app/project/cicd-Groupe2).
+//  - Credential "gitlab-registry-token-Groupe2" (Username/Password ou
 //    Personal/Deploy/Project Access Token) créée dans
 //    Jenkins > Manage Jenkins > Credentials : AUCUN secret en clair
 //    dans ce fichier.
@@ -27,9 +27,9 @@ pipeline {
 
     environment {
         REGISTRY        = "$GITLAB_REGISTRY_HOST"          // ex: registry.gitlab.com
-        IMAGE_NAMESPACE  = "$GITLAB_REGISTRY_IMAGE"          // ex: registry.gitlab.com/user/cicd-groupe1
+        IMAGE_NAMESPACE  = "$GITLAB_REGISTRY_IMAGE"          // ex: registry.gitlab.com/user/cicd-groupe2
         COMMIT_TAG       = "${env.GIT_COMMIT?.take(8) ?: 'local'}"
-        NETWORK_NAME     = "cicd-groupe1-net"
+        NETWORK_NAME     = "cicd-groupe2-net"
     }
 
     stages {
@@ -85,7 +85,7 @@ pipeline {
         stage('Build et push des images') {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'gitlab-registry-token-Groupe1',
+                    credentialsId: 'gitlab-registry-token-Groupe2',
                     usernameVariable: 'REGISTRY_USER',
                     passwordVariable: 'REGISTRY_TOKEN'
                 )]) {
@@ -146,7 +146,7 @@ pipeline {
 // -----------------------------------------------------------------------------
 // Rappel côté GitLab (à faire dans l'UI, capture d'écran attendue) :
 //   Settings > Webhooks
-//   URL : https://<votre-domaine-ngrok>.ngrok-free.app/project/cicd-groupe1
+//   URL : https://<votre-domaine-ngrok>.ngrok-free.app/project/cicd-groupe2
 //   Secret Token : <même valeur que côté plugin GitLab de Jenkins>
 //   Trigger : "Push events"
 // -----------------------------------------------------------------------------

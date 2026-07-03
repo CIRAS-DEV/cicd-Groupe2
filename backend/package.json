@@ -1,5 +1,5 @@
 {
-  "name": "cicd-groupe1-backend",
+  "name": "cicd-groupe2-backend",
   "version": "1.0.0",
   "description": "Backend API - application support pour l'examen Pipeline CICD avance (CFI-CIRAS)",
   "main": "server.js",

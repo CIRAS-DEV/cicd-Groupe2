@@ -1,16 +1,16 @@
-# cicd-Groupe1
+# cicd-Groupe2
 
 Projet réalisé dans le cadre de l'**Examen Pipeline CICD avancé** (M2, CFI-CIRAS).
 À rendre avant le **12/07/2026**.
 
-> Remplacer `Groupe1` par le numéro réel de votre binôme partout où il apparaît
+> Remplacer `Groupe2` par le numéro réel de votre binôme partout où il apparaît
 > (nom du dépôt, noms de jobs, noms d'images) avant de rendre le projet — voir
 > la checklist en fin de fichier.
 
 ## Structure du dépôt
 
 ```
-cicd-Groupe1/
+cicd-Groupe2/
 ├── backend/                    # Application support : API Node/Express
 │   ├── server.js
 │   ├── package.json
@@ -32,7 +32,7 @@ cicd-Groupe1/
 ├── jenkins-local/               # Docker + docker-compose pour lancer Jenkins en local (voir README interne)
 │   ├── Dockerfile
 │   └── docker-compose.yml
-├── rapport-cicd-Groupe1.docx   # Rapport écrit (13 pages : théorie + jalons + captures à coller)
+├── rapport-cicd-Groupe2.docx   # Rapport écrit (13 pages : théorie + jalons + captures à coller)
 └── README.md
 ```
 
@@ -67,7 +67,7 @@ Ce jalon se configure entièrement dans l'interface GitHub, pas de code :
 1. `Settings` → `Branches` → `Add branch protection rule`.
 2. Branch name pattern : `main`.
 3. Cocher **Require status checks to pass before merging**, puis sélectionner
-   le job `test_Groupe1` (issu de `02-build-test.yml` ou `04-matrix-branches.yml`).
+   le job `test_Groupe2` (issu de `02-build-test.yml` ou `04-matrix-branches.yml`).
 4. Ouvrir une Pull Request avec un commit qui casse un test → capture d'écran
    de la PR **bloquée** (bouton "Merge" grisé, check rouge).
 5. Corriger le test, pousser à nouveau → capture d'écran de la PR **débloquée**
@@ -75,10 +75,10 @@ Ce jalon se configure entièrement dans l'interface GitHub, pas de code :
 
 ## Checklist avant rendu
 
-- [ ] Remplacer `Groupe1` par le vrai numéro de groupe partout (dépôt, jobs, images).
+- [ ] Remplacer `Groupe2` par le vrai numéro de groupe partout (dépôt, jobs, images).
 - [ ] Dépôt GitHub créé et push effectué (Partie 1).
 - [ ] Dépôt GitLab créé (mirroir ou dépôt séparé) et `.gitlab-ci.yml` poussé (Partie 2).
 - [ ] Jenkins configuré en local ou sur VM, job pointant vers `Jenkinsfile` (Partie 3).
 - [ ] Webhook GitLab → Jenkins configuré avec ngrok si Jenkins est local (Partie 4).
 - [ ] Toutes les captures d'écran des exécutions réussies récoltées à chaque jalon.
-- [ ] Rapport `rapport-cicd-Groupe1.docx` complété avec les captures et noms des membres.
+- [ ] Rapport `rapport-cicd-Groupe2.docx` complété avec les captures et noms des membres.

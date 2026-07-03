@@ -7,7 +7,7 @@
 #   mkdir -p /home/jenkins_home                     # une seule fois
 #   export DOCKER_GID=$(stat -c '%g' /var/run/docker.sock)
 #   docker compose up -d --build
-#   docker exec jenkins-groupe1 cat /home/jenkins_home/secrets/initialAdminPassword
+#   docker exec jenkins-groupe2 cat /home/jenkins_home/secrets/initialAdminPassword
 #
 # Puis ouvrir http://localhost:8080 et suivre l'assistant de déverrouillage.
 #
@@ -24,7 +24,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: jenkins-groupe1
+    container_name: jenkins-groupe2
     ports:
       - "8080:8080"     # interface web Jenkins
       - "50000:50000"   # port agents JNLP (non utilisé ici mais standard)

@@ -36,11 +36,11 @@ variables:
 # Un seul stage, un seul job, une commande echo. Sert à valider que le runner
 # répond et que le pipeline apparaît bien dans l'interface GitLab (CI/CD > Pipelines).
 # -----------------------------------------------------------------------------
-hello_Groupe1:
+hello_Groupe2:
   stage: hello
   image: alpine:3.20
   script:
-    - echo "Premier pipeline GitLab CI - cicd-Groupe1"
+    - echo "Premier pipeline GitLab CI - cicd-Groupe2"
 
 # -----------------------------------------------------------------------------
 # JALON 2 - Build puis Test (1 pt)
@@ -58,7 +58,7 @@ hello_Groupe1:
       - $SERVICE/node_modules/
       - .npm-cache/
 
-build_Groupe1:
+build_Groupe2:
   <<: *node_template
   stage: build
   parallel:
@@ -68,7 +68,7 @@ build_Groupe1:
     - cd $SERVICE
     - npm ci --cache ../.npm-cache --prefer-offline || npm install --cache ../.npm-cache
 
-test_Groupe1:
+test_Groupe2:
   <<: *node_template
   stage: test
   parallel:
@@ -87,7 +87,7 @@ test_Groupe1:
 # au cache, les artefacts sont téléchargés automatiquement par les jobs suivants
 # du même pipeline).
 # -----------------------------------------------------------------------------
-package_Groupe1:
+package_Groupe2:
   <<: *node_template
   stage: package
   parallel:
@@ -98,7 +98,7 @@ package_Groupe1:
     - npm ci --cache ../.npm-cache --prefer-offline || npm install --cache ../.npm-cache
     - npm run build
   artifacts:
-    name: "dist-$SERVICE-Groupe1"
+    name: "dist-$SERVICE-Groupe2"
     paths:
       - $SERVICE/dist/
     expire_in: 1 week
@@ -110,7 +110,7 @@ package_Groupe1:
 # le pipeline (contrairement à "only/except", "rules" est la syntaxe moderne
 # recommandée par GitLab).
 # -----------------------------------------------------------------------------
-deploy-prod_Groupe1:
+deploy-prod_Groupe2:
   stage: deploy
   image: alpine:3.20
   rules:
@@ -137,7 +137,7 @@ deploy-prod_Groupe1:
 #   de BuildKit. C'est le meilleur compromis sécurité/performance pour un
 #   pipeline GitLab CI hébergé sur des runners partagés.
 # -----------------------------------------------------------------------------
-docker-build_Groupe1:
+docker-build_Groupe2:
   stage: docker
   image:
     name: moby/buildkit:rootless

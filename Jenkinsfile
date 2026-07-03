@@ -45,7 +45,7 @@ pipeline {
         // JALON "Secrets" : le token n'est jamais écrit en clair dans le
         // Jenkinsfile. Il est injecté depuis les "Credentials" Jenkins
         // (type Secret text), référencé ici uniquement par son identifiant.
-        DEPLOY_TOKEN = credentials('deploy-token-Groupe1')
+        DEPLOY_TOKEN = credentials('deploy-token-Groupe2')
     }
 
     stages {
@@ -53,16 +53,16 @@ pipeline {
         // ---------------------------------------------------------------
         // JALON 1 - Pipeline minimal (1 pt)
         // ---------------------------------------------------------------
-        stage('Hello_Groupe1') {
+        stage('Hello_Groupe2') {
             steps {
-                sh 'echo "Pipeline Jenkins minimal - cicd-Groupe1"'
+                sh 'echo "Pipeline Jenkins minimal - cicd-Groupe2"'
             }
         }
 
         // ---------------------------------------------------------------
         // JALON 2 - Build puis Test avec archivage d'artefact (1 pt)
         // ---------------------------------------------------------------
-        stage('Build_Groupe1') {
+        stage('Build_Groupe2') {
             steps {
                 dir('backend') {
                     sh 'npm ci || npm install'
@@ -71,7 +71,7 @@ pipeline {
             }
         }
 
-        stage('Test_Groupe1') {
+        stage('Test_Groupe2') {
             steps {
                 dir('backend') {
                     sh 'npm test'
@@ -95,7 +95,7 @@ pipeline {
         // ---------------------------------------------------------------
         // JALON 4 - Secrets et validation manuelle (2 pts)
         // ---------------------------------------------------------------
-        stage('Verification_secret_Groupe1') {
+        stage('Verification_secret_Groupe2') {
             steps {
                 // On ne fait JAMAIS "echo $DEPLOY_TOKEN" : Jenkins masque
                 // automatiquement les credentials déclarés dans "environment",
@@ -104,7 +104,7 @@ pipeline {
             }
         }
 
-        stage('Validation_manuelle_Groupe1') {
+        stage('Validation_manuelle_Groupe2') {
             steps {
                 // Le pipeline se met en pause ici et attend une action
                 // humaine dans l'interface Jenkins avant de continuer.
@@ -112,7 +112,7 @@ pipeline {
             }
         }
 
-        stage('Deploy_Groupe1') {
+        stage('Deploy_Groupe2') {
             steps {
                 sh 'echo "Déploiement fictif effectué avec le token (masqué)."'
             }

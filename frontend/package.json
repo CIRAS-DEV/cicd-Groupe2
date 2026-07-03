@@ -1,5 +1,5 @@
 {
-  "name": "cicd-groupe1-frontend",
+  "name": "cicd-groupe2-frontend",
   "version": "1.0.0",
   "description": "Frontend - interroge le backend (Partie 4 - projet integrateur)",
   "main": "server.js",
