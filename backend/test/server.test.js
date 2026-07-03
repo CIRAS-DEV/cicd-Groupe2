@@ -13,7 +13,7 @@ const app = require('../server');
 test('GET /health renvoie 200 et { status: "ok" }', async () => {
   const res = await request(app).get('/health');
   assert.strictEqual(res.status, 200);
-  assert.strictEqual(res.body.status, 'CASSE');
+  assert.strictEqual(res.body.status, 'ok');
 });
 
 test('GET /api/message renvoie 200 et un message non vide', async () => {
